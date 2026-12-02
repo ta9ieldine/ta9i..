@@ -112,6 +112,11 @@ if (bgVideo) {
   if (source) source.addEventListener('error', dropVideo, { once: true });
 
   const start = () => {
+    /* make sure the clip can always run in the background */
+    bgVideo.muted = true;
+    bgVideo.loop = true;
+    bgVideo.setAttribute('playsinline', '');
+    bgVideo.setAttribute('muted', '');
     const attempt = bgVideo.play();
     if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
   };
@@ -134,6 +139,11 @@ if (bgVideo) {
     window.addEventListener('pointerdown', retry);
     window.addEventListener('keydown', retry);
     window.addEventListener('touchstart', retry);
+
+    /* keep the background clip running when the tab comes back */
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && bgVideo.paused) start();
+    });
   }
 }
 
@@ -150,4 +160,116 @@ if (avatarImage) {
   } else {
     avatarImage.addEventListener('error', hideBrokenImage);
   }
+}
+
+/* ---------- 5. profile view counter ---------- */
+const viewsBox = document.querySelector('[data-views]');
+const viewsCount = document.querySelector('[data-views-count]');
+
+if (viewsBox && viewsCount) {
+  /* abacus.jasoncameron.dev is a free counter with no account needed.
+     The number is global: every visitor anywhere increases it. */
+  const VIEWS_API = 'https://abacus.jasoncameron.dev';
+  const VIEWS_NAMESPACE = 'ta9i-bmw-live';
+  const VIEWS_KEY = 'views';
+
+  /* one view per browser session, so refreshing does not inflate the count */
+  const SESSION_KEY = 'ta9i:view-counted';
+  const LOCAL_KEY = 'ta9i:local-views';
+
+  const readStore = (store, key) => {
+    try { return window[store].getItem(key); } catch (_) { return null; }
+  };
+
+  const writeStore = (store, key, value) => {
+    try { window[store].setItem(key, value); } catch (_) {}
+  };
+
+  const formatViews = (value) => value.toLocaleString('en-US');
+
+  const setLabel = (value) => {
+    viewsBox.setAttribute('aria-label', `${formatViews(value)} profile views`);
+    viewsBox.title = `${formatViews(value)} profile views`;
+  };
+
+  let shown = 0;
+  let countFrame = 0;
+
+  const paint = (value, animate) => {
+    const next = Math.max(0, Math.round(value));
+    cancelAnimationFrame(countFrame);
+
+    if (!animate || next === shown) {
+      shown = next;
+      viewsCount.textContent = formatViews(next);
+      viewsBox.classList.remove('is-loading');
+      return;
+    }
+
+    const from = shown;
+    const started = performance.now();
+    const duration = 700;
+    viewsBox.classList.remove('is-loading');
+
+    const tick = (now) => {
+      const t = Math.min(1, (now - started) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      shown = Math.round(from + (next - from) * eased);
+      viewsCount.textContent = formatViews(shown);
+
+      if (t < 1) {
+        countFrame = requestAnimationFrame(tick);
+      } else {
+        shown = next;
+        viewsCount.textContent = formatViews(next);
+      }
+    };
+
+    countFrame = requestAnimationFrame(tick);
+
+    /* restart the little "rise" + eye pop animation */
+    viewsBox.classList.remove('is-bumped');
+    void viewsBox.offsetWidth;
+    viewsBox.classList.add('is-bumped');
+    setTimeout(() => viewsBox.classList.remove('is-bumped'), 750);
+  };
+
+  /* offline / blocked fallback: count locally on this device */
+  const localCount = () => {
+    let stored = parseInt(readStore('localStorage', LOCAL_KEY) || '0', 10);
+    if (!Number.isFinite(stored) || stored < 0) stored = 0;
+
+    if (readStore('sessionStorage', SESSION_KEY) !== '1') {
+      stored += 1;
+      writeStore('localStorage', LOCAL_KEY, String(stored));
+    }
+
+    return stored;
+  };
+
+  const loadViews = async () => {
+    const alreadyCounted = readStore('sessionStorage', SESSION_KEY) === '1';
+
+    try {
+      const endpoint = `${VIEWS_API}/${alreadyCounted ? 'get' : 'hit'}/${VIEWS_NAMESPACE}/${VIEWS_KEY}`;
+      const response = await fetch(endpoint, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Counter request failed: ${response.status}`);
+
+      const data = await response.json();
+      const value = Number(data && data.value);
+      if (!Number.isFinite(value)) throw new Error('Counter returned no value');
+
+      writeStore('sessionStorage', SESSION_KEY, '1');
+      paint(value, true);
+      setLabel(value);
+    } catch (_) {
+      writeStore('sessionStorage', SESSION_KEY, '1');
+      const value = localCount();
+      paint(value, true);
+      setLabel(value);
+      viewsBox.dataset.local = 'true';
+    }
+  };
+
+  loadViews();
 }
