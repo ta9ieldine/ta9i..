@@ -170,7 +170,7 @@ if (viewsBox && viewsCount) {
   /* abacus.jasoncameron.dev is a free counter with no account needed.
      The number is global: every visitor anywhere increases it. */
   const VIEWS_API = 'https://abacus.jasoncameron.dev';
-  const VIEWS_NAMESPACE = 'ta9i-bmw-live';
+  const VIEWS_NAMESPACE = 'ta9i-page-live';
   const VIEWS_KEY = 'views';
 
   /* one view per browser session, so refreshing does not inflate the count */
@@ -273,3 +273,94 @@ if (viewsBox && viewsCount) {
 
   loadViews();
 }
+
+/* ---------- 6. tip page (Discord webhook) ---------- */
+const tipTitleEl = document.querySelector('[data-tip-title]');
+const tipTextEl = document.querySelector('[data-tip-text]');
+const tipForm = document.getElementById('tipForm');
+const tipMessage = document.getElementById('tipMessage');
+const tipStatus = document.getElementById('tipStatus');
+const tipSend = document.getElementById('tipSend');
+
+if (tipTitleEl && tipTextEl) {
+  /* === برمج نص الصفحة من هنا === */
+  const TIP = {
+    title: 'بما إنك دخلت، انصحني بحاجة',
+    text: '"صاحب الرسالة ميبانش".'
+  };
+
+  tipTitleEl.textContent = TIP.title;
+  tipTextEl.textContent = TIP.text;
+}
+
+if (tipForm && tipMessage && tipStatus && tipSend) {
+  /* === حط رابط ويب هوك ديسكورد هنا === */
+  const DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/1578426245325127791/2kTUezujsDz81-3gs8sKq1Iup9T7sUPo5EWKTakvEDn17jfRN7dVhA6e1O_QGlUUJaVO';
+
+  const COOLDOWN_MS = 30 * 1000;
+  const COOLDOWN_KEY = 'ta9i:tip-last-sent';
+
+  const setStatus = (text, type) => {
+    tipStatus.textContent = text;
+    tipStatus.className = 'tip-status' + (type ? ` is-${type}` : '');
+  };
+
+  const readStore = (key) => {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
+  };
+
+  const writeStore = (key, value) => {
+    try { localStorage.setItem(key, value); } catch (_) {}
+  };
+
+  tipForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const message = tipMessage.value.trim();
+    if (!message) {
+      setStatus('اكتب رسالة الأول.', 'error');
+      tipMessage.focus();
+      return;
+    }
+
+    if (!DISCORD_WEBHOOK_URL || DISCORD_WEBHOOK_URL.includes('PASTE_YOUR_DISCORD_WEBHOOK_URL_HERE')) {
+      setStatus('الويب هوك مش مضبوط لسه.', 'error');
+      return;
+    }
+
+    const last = Number(readStore(COOLDOWN_KEY) || 0);
+    const wait = COOLDOWN_MS - (Date.now() - last);
+    if (wait > 0) {
+      setStatus(`استنى ${Math.ceil(wait / 1000)} ثانية وبعدين ابعت تاني.`, 'error');
+      return;
+    }
+
+    tipSend.disabled = true;
+    setStatus('جاري الإرسال...');
+
+    try {
+      const response = await fetch(DISCORD_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: `**📩 رسالة جديدة من الموقع**\n\n${message}`,
+          allowed_mentions: { parse: [] }
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Webhook failed: ${response.status}`);
+      }
+
+      writeStore(COOLDOWN_KEY, String(Date.now()));
+      tipMessage.value = '';
+      setStatus('وصلت شكرا✅', 'ok');
+    } catch (_) {
+      setStatus('ما وصلتش، جرّب تاني.', 'error');
+    } finally {
+      tipSend.disabled = false;
+    }
+  });
+}
+
+

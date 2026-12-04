@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
   <!-- ===== background ===== -->
@@ -33,6 +33,16 @@
 
   <main class="stage">
     <section class="card">
+
+      <!-- ===== tip / message icon (top corner) ===== -->
+      <a class="tip-trigger" href="tip.html" aria-label="Open tip" title="Tip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" />
+          <path d="M8 10h8" />
+          <path d="M8 13h5" />
+        </svg>
+        <span class="tip-badge" aria-hidden="true"></span>
+      </a>
 
       <!-- ===== profile header ===== -->
       <header class="head">
@@ -125,6 +135,6 @@
   </div>
 
   <div class="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
