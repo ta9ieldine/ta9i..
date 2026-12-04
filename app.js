@@ -285,8 +285,8 @@ const tipSend = document.getElementById('tipSend');
 if (tipTitleEl && tipTextEl) {
   /* === برمج نص الصفحة من هنا === */
   const TIP = {
-    title: 'بما إنك دخلت، انصحني بحاجة',
-    text: '"صاحب الرسالة ميبانش".'
+    title: '',
+    text: '"".'
   };
 
   tipTitleEl.textContent = TIP.title;
