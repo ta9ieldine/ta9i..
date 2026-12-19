@@ -281,17 +281,11 @@ const tipForm = document.getElementById('tipForm');
 const tipMessage = document.getElementById('tipMessage');
 const tipStatus = document.getElementById('tipStatus');
 const tipSend = document.getElementById('tipSend');
+const tipReceipt = document.querySelector('[data-tip-receipt]');
+const tipAgain = document.querySelector('[data-tip-again]');
 
-if (tipTitleEl && tipTextEl) {
-  /* === برمج نص الصفحة من هنا === */
-  const TIP = {
-    title: '',
-    text: '"".'
-  };
 
-  tipTitleEl.textContent = TIP.title;
-  tipTextEl.textContent = TIP.text;
-}
+
 
 if (tipForm && tipMessage && tipStatus && tipSend) {
   /* === حط رابط ويب هوك ديسكورد هنا === */
@@ -355,12 +349,28 @@ if (tipForm && tipMessage && tipStatus && tipSend) {
       writeStore(COOLDOWN_KEY, String(Date.now()));
       tipMessage.value = '';
       setStatus('وصلت شكرا✅', 'ok');
+
+      /* show the anonymous notice instead of the form */
+      if (tipReceipt) {
+        tipForm.hidden = true;
+        tipReceipt.hidden = false;
+      }
     } catch (_) {
       setStatus('ما وصلتش، جرّب تاني.', 'error');
     } finally {
       tipSend.disabled = false;
     }
   });
+
+  /* "send another" — close the notice and bring the form back */
+  if (tipAgain && tipReceipt) {
+    tipAgain.addEventListener('click', () => {
+      tipReceipt.hidden = true;
+      tipForm.hidden = false;
+      setStatus('');
+      tipMessage.focus();
+    });
+  }
 }
 
 

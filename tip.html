@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body class="tip-page">
   <!-- ===== background ===== -->
@@ -38,12 +38,12 @@
       <div class="tip-page-head">
         <span class="tip-kicker">message</span>
         <h1 class="tip-title" id="tipTitle" data-tip-title></h1>
-        <p class="tip-text" id="tipText" data-tip-text>""</p>
+        <p class="tip-text" id="tipText" data-tip-text></p>
       </div>
 
       <form class="tip-form" id="tipForm" novalidate>
-        <label class="tip-label" for="tipMessage"></label>
-        <textarea class="tip-input" id="tipMessage" name="message" rows="5" maxlength="1000" placeholder="" dir="auto" required></textarea>
+        <label class="tip-label" for="tipMessage">رسالتك</label>
+        <textarea class="tip-input" id="tipMessage" name="message" rows="5" maxlength="1000" placeholder="..." dir="auto" required></textarea>
         <div class="tip-form-foot">
           <span class="tip-status" id="tipStatus" role="status" aria-live="polite"></span>
           <button class="tip-send" id="tipSend" type="submit">
@@ -52,9 +52,25 @@
           </button>
         </div>
       </form>
+
+      <!-- ===== anonymous receipt (shown after a successful send) ===== -->
+      <div class="tip-receipt" id="tipReceipt" data-tip-receipt hidden role="status" aria-live="polite">
+        <span class="tip-receipt__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3l18 18" />
+            <path d="M10.6 5.7A10.8 10.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3.2 3.9" />
+            <path d="M6.2 6.9A16.4 16.4 0 0 0 2.5 12S6 18.5 12 18.5a10 10 0 0 0 4-.8" />
+            <path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2" />
+          </svg>
+        </span>
+        <h2 class="tip-receipt__title">رسالتك وصلت</h2>
+        <p class="tip-receipt__text">بس أنا مش عارف مين أرسلها — الرسالة مجهولة المصدر، مفيش اسم أو معرّف معاها.</p>
+>
+        <button class="tip-receipt__again" id="tipAgain" data-tip-again type="button">BACK</button>
+      </div>
     </section>
   </main>
 
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
