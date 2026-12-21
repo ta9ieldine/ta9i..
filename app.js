@@ -2,7 +2,10 @@
    me wybe — interactions
    1. mouse spotlight
    2. copy username buttons
-   3. avatar fallback (initials show if the image is missing)
+   3. server invite preview
+   4. video background
+   5. avatar fallback (initials show if the image is missing)
+   6. profile view counter
    ========================================================= */
 
 const root = document.documentElement;
@@ -76,7 +79,193 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
   });
 });
 
-/* ---------- 3. video background ---------- */
+/* ---------- 3. server invite: animated flowchart ---------- */
+const inviteModal = document.getElementById('serverInvite');
+const invitePanel = inviteModal && inviteModal.querySelector('.invite__panel');
+const inviteUrl = document.getElementById('inviteUrl');
+const inviteJoin = document.getElementById('inviteJoin');
+const inviteCopy = document.getElementById('inviteCopy');
+const inviteLinkbox = document.getElementById('inviteLinkbox');
+const inviteReplay = document.getElementById('inviteReplay');
+const flowMap = document.getElementById('flowMap');
+const flowNodes = document.getElementById('flowNodes');
+const flowWires = document.getElementById('flowWires');
+const flowCamera = document.getElementById('flowCamera');
+const serverLink = document.querySelector('[data-server-invite]');
+let lastFocused = null;
+let flowTimers = [];
+
+/* node coordinates are percentages of the flow map (x/y/w/h) */
+const FLOW_NODES = [
+  { id: 'n1', x: 47, y: 7,  w: 46, h: 18, label: 'STEP 1', title: 'Kravitz',       desc: 'سيرفر ديسكورد للتجمّع واللعب مع بعض.', accent: true },
+  { id: 'n2', x: 7,  y: 34, w: 40, h: 18, label: 'STEP 2', title: 'وش نسوي بالسرفر؟', desc: 'جيمات يومية: MTA، Blood Strike، Roblox وValorant.' },
+  { id: 'n3', x: 53, y: 34, w: 40, h: 18, label: 'STEP 3', title: 'هدفنا',        desc: 'نلعب جماعياً ونستمتع وقت أطول.' },
+  { id: 'n4', x: 29, y: 65, w: 42, h: 19, label: 'JOIN',   title: 'انضم إلينا',    desc: 'اضغط الرابط تحت وكن معنا.', accent: true }
+];
+
+const FLOW_WIRES = [
+  ['n1', 'n2', 1200],
+  ['n1', 'n3', 1700],
+  ['n2', 'n4', 2650],
+  ['n3', 'n4', 3100]
+];
+
+function clearFlow() {
+  flowTimers.forEach(clearTimeout);
+  flowTimers = [];
+  if (flowNodes) flowNodes.innerHTML = '';
+  if (flowWires) flowWires.innerHTML = '';
+  if (flowCamera) flowCamera.style.transform = '';
+  if (inviteLinkbox) inviteLinkbox.classList.remove('is-revealed');
+  if (inviteJoin) inviteJoin.classList.remove('is-revealed');
+}
+
+function flowPoint(id, side) {
+  const n = FLOW_NODES.find((item) => item.id === id);
+  if (!n) return { x: 50, y: 50 };
+  if (side === 'top') return { x: n.x + n.w / 2, y: n.y };
+  return { x: n.x + n.w / 2, y: n.y + n.h };
+}
+
+function drawFlowWire(from, to) {
+  if (!flowWires) return;
+  const a = flowPoint(from, 'bottom');
+  const b = flowPoint(to, 'top');
+  const mid = (a.y + b.y) / 2;
+
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', `M ${a.x} ${a.y} C ${a.x} ${mid}, ${b.x} ${mid}, ${b.x} ${b.y}`);
+  path.setAttribute('class', 'flow-wire');
+
+  flowWires.appendChild(path);
+  const length = path.getTotalLength();
+  path.style.setProperty('--len', length);
+  path.style.strokeDasharray = length;
+  path.style.strokeDashoffset = length;
+  requestAnimationFrame(() => path.classList.add('is-drawn'));
+}
+
+function revealFlowNode(id) {
+  if (!flowNodes) return;
+  const spec = FLOW_NODES.find((n) => n.id === id);
+  if (!spec) return;
+
+  const el = document.createElement('div');
+  el.className = 'fnode' + (spec.accent ? ' fnode--accent' : '');
+  el.style.left = spec.x + '%';
+  el.style.top = spec.y + '%';
+  el.style.setProperty('--w', spec.w + '%');
+  el.style.setProperty('--h', spec.h + '%');
+  el.style.setProperty('--slide', (spec.x >= 50 ? '18px' : '-18px'));
+  el.innerHTML = `
+    <span class="fnode__label">${spec.label}</span>
+    <h3 class="fnode__title">${spec.title}</h3>
+    <p class="fnode__desc">${spec.desc}</p>
+  `;
+  flowNodes.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('is-in'));
+}
+
+/* chain: node -> wire -> node -> wire ... */
+function startFlow() {
+  if (!flowMap) return;
+  clearFlow();
+
+  revealFlowNode('n1');
+
+  /* gentle pauses between every node and connector, like a silent narration */
+  flowTimers.push(setTimeout(() => drawFlowWire('n1', 'n2'), 1150));
+  flowTimers.push(setTimeout(() => revealFlowNode('n2'), 1850));
+
+  flowTimers.push(setTimeout(() => drawFlowWire('n1', 'n3'), 2900));
+  flowTimers.push(setTimeout(() => revealFlowNode('n3'), 3600));
+
+  flowTimers.push(setTimeout(() => drawFlowWire('n2', 'n4'), 4650));
+  flowTimers.push(setTimeout(() => drawFlowWire('n3', 'n4'), 5200));
+
+  flowTimers.push(setTimeout(() => {
+    revealFlowNode('n4');
+    if (flowCamera) flowCamera.style.transform = 'scale(1.03) translateY(-1%)';
+  }, 5850));
+
+  flowTimers.push(setTimeout(() => {
+    if (inviteLinkbox) inviteLinkbox.classList.add('is-revealed');
+  }, 6750));
+
+  flowTimers.push(setTimeout(() => {
+    if (inviteJoin) inviteJoin.classList.add('is-revealed');
+  }, 7250));
+}
+
+function openInvite() {
+  if (!inviteModal) return;
+
+  const url = serverLink && serverLink.dataset.serverInvite;
+  if (url) {
+    if (inviteUrl) inviteUrl.textContent = url;
+    if (inviteJoin) inviteJoin.href = url;
+  }
+
+  lastFocused = document.activeElement;
+  inviteModal.classList.remove('is-open');
+  void inviteModal.offsetWidth;
+  inviteModal.classList.add('is-open');
+  inviteModal.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+
+  const closeButton = inviteModal.querySelector('.invite__close');
+  if (closeButton) closeButton.focus();
+  startFlow();
+}
+
+function closeInvite() {
+  if (!inviteModal) return;
+  clearFlow();
+  inviteModal.classList.remove('is-open');
+  inviteModal.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+  if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+}
+
+if (serverLink) {
+  serverLink.addEventListener('click', (event) => {
+    event.preventDefault();
+    openInvite();
+  });
+}
+
+if (inviteModal) {
+  inviteModal.querySelectorAll('[data-invite-close]').forEach((el) => {
+    el.addEventListener('click', closeInvite);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && inviteModal.classList.contains('is-open')) {
+      closeInvite();
+    }
+  });
+
+  invitePanel && invitePanel.addEventListener('click', (event) => event.stopPropagation());
+}
+
+if (inviteReplay) {
+  inviteReplay.addEventListener('click', startFlow);
+}
+
+if (inviteCopy) {
+  inviteCopy.addEventListener('click', async () => {
+    const text = inviteUrl ? inviteUrl.textContent.trim() : '';
+    if (!text) return;
+    const ok = await copyText(text);
+    showToast(ok ? `Copied ${text}` : `Could not copy — ${text}`);
+    if (ok) {
+      inviteCopy.classList.add('is-done');
+      setTimeout(() => inviteCopy.classList.remove('is-done'), 1400);
+    }
+  });
+}
+
+/* ---------- 4. video background ---------- */
 const bgVideo = document.getElementById('bgVideo');
 
 if (bgVideo) {
@@ -147,7 +336,7 @@ if (bgVideo) {
   }
 }
 
-/* ---------- 4. avatar fallback ---------- */
+/* ---------- 5. avatar fallback ---------- */
 const avatarImage = document.querySelector('.avatar__img');
 
 if (avatarImage) {
@@ -162,7 +351,7 @@ if (avatarImage) {
   }
 }
 
-/* ---------- 5. profile view counter ---------- */
+/* ---------- 6. profile view counter ---------- */
 const viewsBox = document.querySelector('[data-views]');
 const viewsCount = document.querySelector('[data-views-count]');
 
